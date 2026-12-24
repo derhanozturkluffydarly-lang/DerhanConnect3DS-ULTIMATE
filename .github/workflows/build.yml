@@ -1,0 +1,64 @@
+name: Build Derhan Connect 3DS Ultimate
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build 3DSX
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install devkitPro devkitARM and libctru
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ca-certificates curl
+          curl --fail --location --retry 3 \
+            https://apt.devkitpro.org/install-devkitpro-pacman \
+            --output /tmp/install-devkitpro-pacman
+          sudo bash /tmp/install-devkitpro-pacman
+          sudo dkp-pacman -Syu --noconfirm
+          sudo dkp-pacman -S --needed --noconfirm 3ds-dev
+          echo "DEVKITPRO=/opt/devkitpro" >> "$GITHUB_ENV"
+          echo "DEVKITARM=/opt/devkitpro/devkitARM" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make
+
+      - name: Verify build outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          required="build/DerhanConnect3DS.3dsx"
+          if [[ ! -s "$required" ]]; then
+            echo "::error::Required build output is missing or empty: $required"
+            exit 1
+          fi
+          echo "Verified required output: $required"
+          for output in build/DerhanConnect3DS.elf build/DerhanConnect3DS.smdh; do
+            if [[ -s "$output" ]]; then
+              echo "Verified optional output: $output"
+            else
+              echo "::notice::Optional output was not generated: $output"
+            fi
+          done
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: DerhanConnect3DS-ULTIMATE
+          path: |
+            build/DerhanConnect3DS.3dsx
+            build/DerhanConnect3DS.elf
+            build/DerhanConnect3DS.smdh
+          if-no-files-found: error
