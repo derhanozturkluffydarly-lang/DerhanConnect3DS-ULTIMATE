@@ -1,0 +1,5 @@
+Derhan Connect 3DS - Ultimate V1
+Creator: Derhanozturk
+Target: Nintendo 2DS classic / 3DS
+Language: C / libctru
+Status: offline interface prototype
